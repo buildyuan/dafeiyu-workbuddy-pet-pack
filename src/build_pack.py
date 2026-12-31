@@ -14,7 +14,7 @@ The ZIP is written reproducibly: fixed member order, fixed member timestamps
 Usage:
   python src/build_pack.py                       # download webm from upstream, build dist zip
   python src/build_pack.py --webm-dir C:/cache/webm
-  python src/build_pack.py --out dist/whale-girl-light-v1.0.1.zip
+  python src/build_pack.py --out dist/whale-girl-light-v1.0.2.zip
 
 Requirements: Python 3.10+, Pillow, imageio-ffmpeg (pip install pillow imageio-ffmpeg).
 """
@@ -78,7 +78,7 @@ MANIFEST = {
     "id": "whale-girl",
     "name": "鲸鱼娘 · 大肥鱼",
     "author": "形象设计：B站 @ZipZipPipe（DeepSeek 版女仆鲸鱼娘）；原型「溟月」：B站 @上善无形；素材源：PC2005-cloud/dsh-pet 社区二创（改编）",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "license": "CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享；https://creativecommons.org/licenses/by-nc-sa/4.0/）",
     "quality": "light",
     "actions": {

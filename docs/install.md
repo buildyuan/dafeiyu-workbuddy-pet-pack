@@ -16,13 +16,13 @@
 
 ## 2. 导入角色包
 
-图形界面：右键桌宠（或胶囊）→「角色」页 →「导入 ZIP」→ 选择 `dist/whale-girl-light-v1.0.1.zip` → 预览动作后启用「鲸鱼娘 · 大肥鱼」。
+图形界面：右键桌宠（或胶囊）→「角色」页 →「导入 ZIP」→ 选择 `dist/whale-girl-light-v1.0.2.zip` → 预览动作后启用「鲸鱼娘 · 大肥鱼」。
 
 命令行（适合脚本化）：
 
 ```powershell
 $exe = "$env:LOCALAPPDATA\Programs\WorkBuddyDesktopPet\WorkBuddyDesktopPet.exe"
-& $exe --import-pet ".\dist\whale-girl-light-v1.0.1.zip"
+& $exe --import-pet ".\dist\whale-girl-light-v1.0.2.zip"
 & $exe --list-pets
 ```
 

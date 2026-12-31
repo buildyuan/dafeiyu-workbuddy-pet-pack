@@ -1,6 +1,6 @@
 # 动作映射与规格
 
-角色包 `dist/whale-girl-light-v1.0.1.zip` 为 schema 3、`quality: light` 长动画包：全部帧为 512×512 透明底动画 WebP，12 fps，单段最长 12 秒，`anchor` 为 `[0, 0, 512, 512]`。共 17 个动作（15 个必填 + 可选 `idle_sleep`、`idle_bow`）、1979 帧。
+角色包 `dist/whale-girl-light-v1.0.2.zip` 为 schema 3、`quality: light` 长动画包：全部帧为 512×512 透明底动画 WebP，12 fps，单段最长 12 秒，`anchor` 为 `[0, 0, 512, 512]`。共 17 个动作（15 个必填 + 可选 `idle_sleep`、`idle_bow`）、1979 帧。
 
 | 动作标识 | 上游 webm（`dsh-pet/assets/webm/`） | 循环 | 帧数 | 时长 | 体积 |
 |---|---|---|---|---|---|

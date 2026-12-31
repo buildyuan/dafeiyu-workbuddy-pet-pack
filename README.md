@@ -10,7 +10,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| [`dist/whale-girl-light-v1.0.1.zip`](dist/whale-girl-light-v1.0.1.zip) | 可直接导入的角色包（约 48 MB）：17 个动作、1979 帧、512×512 透明底动画 WebP、12 fps |
+| [`dist/whale-girl-light-v1.0.2.zip`](dist/whale-girl-light-v1.0.2.zip) | 可直接导入的角色包（约 48 MB）：17 个动作、1979 帧、512×512 透明底动画 WebP、12 fps |
 | [`src/build_pack.py`](src/build_pack.py) | 从上游 webm 重新生成角色包的脚本（下载 → 解码 → 裁切缩放 → 编码 → 打包） |
 | [`docs/install.md`](docs/install.md) | 桌面搭子安装、导入角色包、设为当前角色与清理步骤 |
 | [`docs/action-mapping.md`](docs/action-mapping.md) | 17 个动作与上游素材的对应表、帧数与时长 |
@@ -20,10 +20,10 @@
 ## 快速开始
 
 1. **安装桌面搭子**：从 [workbuddy-desktop-pet Releases](https://github.com/Yujianrx/workbuddy-desktop-pet/releases/latest) 下载 Windows x64 安装包（本包在 v0.7.3 上验证通过；因含可选动作 `idle_sleep`、`idle_bow`，需 v0.7.0 及以上）并按向导安装；本仓库不包含该程序本体。
-2. **导入角色包**：在本仓库下载 `dist/whale-girl-light-v1.0.1.zip`（发布到 GitHub 后也可在 Releases 附件下载），打开桌宠的「角色」页 →「导入 ZIP」→ 选择该文件；或使用命令行：
+2. **导入角色包**：在本仓库下载 `dist/whale-girl-light-v1.0.2.zip`（发布到 GitHub 后也可在 Releases 附件下载），打开桌宠的「角色」页 →「导入 ZIP」→ 选择该文件；或使用命令行：
 
    ```powershell
-   & "$env:LOCALAPPDATA\Programs\WorkBuddyDesktopPet\WorkBuddyDesktopPet.exe" --import-pet ".\whale-girl-light-v1.0.1.zip"
+   & "$env:LOCALAPPDATA\Programs\WorkBuddyDesktopPet\WorkBuddyDesktopPet.exe" --import-pet ".\whale-girl-light-v1.0.2.zip"
    ```
 
 3. **启用**：在「角色」页选中「鲸鱼娘 · 大肥鱼」并启用；任务联动需重启一次 WorkBuddy 客户端加载插件后生效。
@@ -47,7 +47,7 @@
 
 ```bash
 pip install pillow imageio-ffmpeg
-python src/build_pack.py --webm-dir build/webm --out dist/whale-girl-light-v1.0.1.zip
+python src/build_pack.py --webm-dir build/webm --out dist/whale-girl-light-v1.0.2.zip
 ```
 
 脚本会从 `PC2005-cloud/dsh-pet` 下载所需 webm（默认经 `gh-proxy.com` 加速，可用 `--proxy ""` 关闭），逐动作解码为 12 fps 帧序列后重新编码并打包；构建产物统一为 512×512（`quality: light`）。生成后可导入桌面搭子验证，导入成功即通过其素材校验（格式、帧数、时长、透明度与 anchor 边界）。
