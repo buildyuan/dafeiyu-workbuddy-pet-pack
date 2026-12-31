@@ -22,7 +22,7 @@
   - **形象出处**：宠物形象为社区二创的 DeepSeek「大肥鱼」（鲸鱼娘），**非 DeepSeek 官方形象**；原型「溟月」出自 B 站 [@上善无形](https://space.bilibili.com/4456176)，DeepSeek 版（女仆鲸鱼娘）设计出自 B 站 [@ZipZipPipe](https://space.bilibili.com/4168597)；
   - **形象授权**：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)（署名 · 非商业 · 相同方式共享），声明原文见 <https://www.bilibili.com/opus/1247156596114456581>：「大肥鱼是遵守 CC BY-NC-SA 4.0 协议的形象，不可以以任何形式商业化。若您非常喜爱该形象，希望其拥有实体，您可以自行定制。」
 
-### 本仓库对上游素材的修改（CC BY 4.0 条款 3(a)(1)(B) 要求的改动说明）
+### 本仓库对上游素材的修改（CC BY-NC-SA 4.0 条款 3(a)(1)(B) 要求的改动说明）
 
 `dist/whale-girl-light-v1.0.1.zip` 中的动画 **并非上游原始文件**，而是由上游 webm 转换得到的派生作品：
 

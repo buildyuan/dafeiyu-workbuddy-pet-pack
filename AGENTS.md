@@ -43,7 +43,7 @@ $exe = "$env:LOCALAPPDATA\Programs\WorkBuddyDesktopPet\WorkBuddyDesktopPet.exe"
 
 1. `python -m py_compile src/build_pack.py` 通过；
 2. 构建输出 17 行动作日志，无 `download failed` 重试失败、无 ffmpeg 报错，ZIP 体积在 45–52 MB 区间；
-3. 解压检查 `manifest.json`：`schema == 3`、`quality == "light"`、17 个动作、`anchor == [0, 0, 512, 512]`、`author` 含三方署名、`license` 含 `CC BY-NC-SA 4.0` 与许可链接；
+3. 解压检查 `manifest.json`：`schema == 3`、`quality == "light"`、17 个动作、`anchor == [0, 0, 512, 512]`、`author` 含三方署名、`license` 含 `CC BY-NC-SA 4.0` 与许可链接；若 manifest 含 `files` 哈希清单，17 项 SHA-256 须与解压出的文件逐一一致（v1.0.1 `dist` 为旧构建产物，暂无此字段，见常见坑）；
 4. 逐动作解码动画 WebP：尺寸 512×512、模式带 alpha、帧数 8–240、帧时长 80–85 ms、总时长为 10 s（`failed` 段约 4.9 s）；
 5. 导入桌面搭子成功（`--import-pet` 返回 0 且 `--list-pets` 能看到该角色）——导入本身就会运行其内置校验（尺寸、透明度、包围盒、anchor、帧数、时长、清单哈希）；
 6. 若脚本或文档有改动：`git status` 干净、本次提交信息合规、文档里的帧数/时长/体积/manifest 数值与实际产物一致（`docs/action-mapping.md` 的表格、`README.md` 的「1979 帧 / 约 48 MB」）；
@@ -57,14 +57,15 @@ $exe = "$env:LOCALAPPDATA\Programs\WorkBuddyDesktopPet\WorkBuddyDesktopPet.exe"
 4. **动作集合固定**：必填 15 个 `idle` `thinking` `working` `waiting` `review` `done` `failed` `click_wave` `click_heart` `click_shy` `click_surprised` `leisure_snack` `leisure_phone` `leisure_stretch` `leisure_music`，可选 `idle_sleep` `idle_bow`。增删改动作 id 需先确认桌面搭子 schema 3 仍接受，且要同步 `manifest`、`README.md`、`docs/action-mapping.md`；循环语义（`loop` 是/否）不要随意翻转。
 5. **画面几何参数是全局的**：`SCALE = 512/432`、统一裁切窗口（左 86、上 -73、边长 432）、粘贴偏移 `(-102, 87)` 是所有动作共用的。只改单个动作的窗口或缩放会破坏比例与脚底基线；确要改，必须对全部 17 个动作重算可见包围盒并目检。
 6. **上游取数参数不要乱动**：`UPSTREAM_REPO = PC2005-cloud/dsh-pet`、`UPSTREAM_DIR = dsh-pet/assets/webm`、`UPSTREAM_REF = main`；换素材源等于换授权链，须先重做许可评估。
-7. **版本号联动**：发新版时同步改 `MANIFEST["version"]`、`build_pack.py` 里 `--out` 默认文件名、`dist/` 文件名，以及 README、NOTICE、`docs/install.md`、`docs/action-mapping.md` 中出现的 `v1.0.1` / `whale-girl-light-v1.0.1.zip` 字样，并打同名 tag。
+7. **版本号联动**：`--out` 默认名与 `dist/` 文件名由 `MANIFEST["version"]` 派生；发新版时同步改 `MANIFEST["version"]`，以及 README、NOTICE、`docs/install.md`、`docs/action-mapping.md` 中出现的 `v1.0.1` / `whale-girl-light-v1.0.1.zip` 字样，并打同名 tag。
 8. **Git**：不 `push --force`、不在已发布提交上 `amend`、不重打已有 tag；无用户明确指示不要 `git push` 或创建远程仓库。仓库 git 身份为 `buildyuan <buildyuan@outlook.com>`，不要改为占位身份或他人信息。
 
 ## 5. 常见坑
 
 - **透明通道丢失**：ffmpeg 必须显式 `-c:v libvpx-vp9` 解码，默认解码器给出的是无 alpha 的 RGB 帧（脚本已处理）。
-- **GitHub 直连不稳**：`download_webm` 依次尝试 `gh-proxy.com` 加速、raw 直连、GitHub contents API（base64），三者都失败才会抛错；不要删掉这个兜底逻辑。
-- **角色 key 不保证跨重建一致**：`--import-pet` 输出的 32 位 key 由包内容计算，ZIP 时间戳变化可能改变 key（当前提交的 ZIP 对应 `d3fa6567ac1d9c7ec306a51fb28909ac`）。任何脚本都应以 `--import-pet` 实际输出为准，不要硬编码。
+- **GitHub 直连不稳**：`download_webm` 依次尝试 `gh-proxy.com` 加速、raw 直连、GitHub contents API（base64），三者都失败才会抛 `RuntimeError`（汇总各源失败原因）；不要删掉这个兜底逻辑。
+- **角色 key 只随内容变化**：`--import-pet` 输出的 32 位 key 由包内文件名与文件内容字节计算，与 ZIP 时间戳等容器元数据无关（当前 `dist` 的 ZIP 对应 `d3fa6567ac1d9c7ec306a51fb28909ac`）。任何脚本都应以 `--import-pet` 实际输出为准，不要硬编码。
+- **v1.0.1 `dist` 是旧构建器的产物**：自「构建管线可复现」提交起，构建器固定 ZIP 条目时间戳（`ZIP_DATE_TIME`）并在 `manifest.json` 写入 `files` 哈希清单，还会校验缓存 webm 的 EBML 魔数。用它重建会得到与 `dist` 内容等价但不逐字节相同的 ZIP（两者都通过官方校验），属预期；发布新版时直接以新构建器产物作为 `dist` 并按红线 7 联动版本号。
 - **改 `settings.json` 前必须退出桌宠**：运行中的进程会回写配置；写入用「临时文件 + `os.replace`」，并先备份 `settings.json.bak`。
 - **许可文本已随仓库分发**：CC BY-NC-SA 4.0 全文在 `LICENSE-CC-BY-NC-SA-4.0.txt`，无需联网重下，也不得删除。
 

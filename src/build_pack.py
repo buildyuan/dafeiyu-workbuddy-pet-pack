@@ -5,7 +5,11 @@ Pipeline:
   PC2005-cloud/dsh-pet webm (VP9 + alpha, 640x360)
     -> ffmpeg (libvpx-vp9 decoder keeps alpha) -> 12 fps RGBA PNG frames
     -> crop window / scale to 512x512 canvas
-    -> animated WebP (loop according to action) -> manifest.json -> ZIP
+    -> animated WebP (loop according to action)
+    -> manifest.json (with per-file SHA-256 "files" list) -> ZIP
+
+The ZIP is written reproducibly: fixed member order, fixed member timestamps
+(ZIP_DATE_TIME) and deflate level 6, so identical inputs give identical bytes.
 
 Usage:
   python src/build_pack.py                       # download webm from upstream, build dist zip
@@ -18,7 +22,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+import concurrent.futures
 import glob
+import hashlib
 import json
 import os
 import shutil
@@ -36,6 +42,8 @@ from PIL import Image
 UPSTREAM_REPO = "PC2005-cloud/dsh-pet"
 UPSTREAM_REF = "main"
 UPSTREAM_DIR = "dsh-pet/assets/webm"
+WEBM_MAGIC = b"\x1a\x45\xdf\xa3"  # EBML header every Matroska/WebM file starts with
+ZIP_DATE_TIME = (2026, 12, 31, 0, 0, 0)  # fixed member timestamp -> reproducible ZIP
 
 # action id -> (source webm basename without .webm, loop)
 ACTIONS = [
@@ -81,10 +89,25 @@ MANIFEST = {
 }
 
 
+def valid_webm(path: Path) -> bool:
+    try:
+        with path.open("rb") as fh:
+            return fh.read(4) == WEBM_MAGIC
+    except OSError:
+        return False
+
+
 def download_webm(name: str, dest: Path, proxy: str) -> None:
-    """Download one upstream webm. Tries raw URL, optional gh-proxy, then GitHub contents API."""
+    """Download one upstream webm (skipped when a valid cache exists).
+
+    Tries proxy-prefixed raw URL, plain raw URL, then GitHub contents API
+    (base64). Raises RuntimeError listing every failure when all sources fail.
+    """
     if dest.exists() and dest.stat().st_size > 10_000:
-        return
+        if valid_webm(dest):
+            return
+        print("  cached file is not a webm, re-downloading: %s" % dest.name, file=sys.stderr)
+        dest.unlink()
     quoted = urllib.parse.quote(name + ".webm")
     raw = "https://raw.githubusercontent.com/%s/%s/%s/%s" % (UPSTREAM_REPO, UPSTREAM_REF, UPSTREAM_DIR, quoted)
     api = "https://api.github.com/repos/%s/contents/%s/%s?ref=%s" % (UPSTREAM_REPO, UPSTREAM_DIR, quoted, UPSTREAM_REF)
@@ -92,16 +115,39 @@ def download_webm(name: str, dest: Path, proxy: str) -> None:
     if proxy:
         candidates.insert(0, proxy.rstrip("/") + "/" + raw)
     headers = {"User-Agent": "whale-girl-workbuddy-pack-builder"}
+    failures = []
     for url in candidates:
         try:
             data = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60).read()
-            if len(data) > 10_000:
+            if len(data) > 10_000 and data[:4] == WEBM_MAGIC:
                 dest.write_bytes(data)
                 return
+            failures.append("%s: payload is not a webm" % url.split("/")[2])
         except Exception as exc:  # noqa: BLE001
+            failures.append("%s: %s" % (url.split("/")[2], exc))
             print("  download failed (%s): %s" % (url.split("/")[2], exc), file=sys.stderr)
-    payload = json.loads(urllib.request.urlopen(urllib.request.Request(api, headers=headers), timeout=60).read())
-    dest.write_bytes(base64.b64decode(payload["content"]))
+    try:
+        payload = json.loads(urllib.request.urlopen(urllib.request.Request(api, headers=headers), timeout=60).read())
+        data = base64.b64decode(payload["content"])
+        if len(data) > 10_000 and data[:4] == WEBM_MAGIC:
+            dest.write_bytes(data)
+            return
+        failures.append("api.github.com: payload is not a webm")
+    except Exception as exc:  # noqa: BLE001
+        failures.append("api.github.com: %s" % exc)
+        print("  download failed (api.github.com): %s" % exc, file=sys.stderr)
+    raise RuntimeError("cannot download %s.webm (%s)" % (name, "; ".join(failures)))
+
+
+def fetch_all(webm_dir: Path, proxy: str) -> None:
+    """Prefetch every action webm in parallel; download_webm skips cached files."""
+    jobs = [(src, webm_dir / (src + ".webm")) for _action, src, _loop in ACTIONS]
+    started = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        for _ in pool.map(lambda job: download_webm(job[0], job[1], proxy), jobs):
+            pass
+    ready = sum(1 for _name, dest in jobs if dest.exists())
+    print("webm cache ready: %d/%d files (%.1fs)" % (ready, len(jobs), time.time() - started))
 
 
 def decode_frames(ffmpeg: str, webm: Path, out_dir: Path) -> list[str]:
@@ -135,12 +181,22 @@ def encode_action(files: list[str], out_path: Path) -> tuple[int, int]:
     return len(frames), sum(durations)
 
 
+def add_entry(zf: zipfile.ZipFile, src: Path, arcname: str) -> None:
+    """Write one ZIP member with fixed metadata for reproducible output."""
+    info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE_TIME)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o100644 << 16
+    zf.writestr(info, src.read_bytes(), compresslevel=6)
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Build the whale-girl character pack ZIP")
     parser.add_argument("--webm-dir", type=Path, default=repo_root / "build" / "webm",
                         help="cache directory for upstream webm files (downloaded if missing)")
-    parser.add_argument("--out", type=Path, default=repo_root / "dist" / "whale-girl-light-v1.0.1.zip")
+    parser.add_argument("--out", type=Path,
+                        default=repo_root / ("dist/whale-girl-light-v%s.zip" % MANIFEST["version"]),
+                        help="output ZIP path (default: dist/whale-girl-light-v<manifest version>.zip)")
     parser.add_argument("--proxy", default="https://gh-proxy.com/",
                         help="raw.githubusercontent.com acceleration prefix; pass '' to disable")
     args = parser.parse_args()
@@ -157,13 +213,13 @@ def main() -> int:
     out_zip.parent.mkdir(parents=True, exist_ok=True)
 
     started = time.time()
+    fetch_all(webm_dir, args.proxy)
     with tempfile.TemporaryDirectory(prefix="whale-girl-pack-") as tmp:
         stage = Path(tmp)
         actions_dir = stage / "actions"
         actions_dir.mkdir()
         for action, webm_name, _loop in ACTIONS:
             webm = webm_dir / (webm_name + ".webm")
-            download_webm(webm_name, webm, args.proxy)
             frames_dir = stage / "frames" / action
             files = decode_frames(ffmpeg, webm, frames_dir)
             n, ms = encode_action(files, actions_dir / (action + ".webp"))
@@ -172,12 +228,18 @@ def main() -> int:
                 action, n, ms, (actions_dir / (action + ".webp")).stat().st_size / 1048576, webm_name))
         manifest = dict(MANIFEST)
         manifest["actions"] = {k: dict(v) for k, v in MANIFEST["actions"].items()}
+        manifest["files"] = {
+            "actions/%s.webp" % action: hashlib.sha256((actions_dir / (action + ".webp")).read_bytes()).hexdigest()
+            for action, _src, _loop in ACTIONS
+        }
         (stage / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-            zf.write(stage / "manifest.json", "manifest.json")
-            for action, _name, _loop in ACTIONS:
-                zf.write(actions_dir / (action + ".webp"), "actions/%s.webp" % action)
-    print("zip: %s  %.2f MB  (%.1fs)" % (out_zip, out_zip.stat().st_size / 1048576, time.time() - started))
+        with zipfile.ZipFile(out_zip, "w") as zf:
+            add_entry(zf, stage / "manifest.json", "manifest.json")
+            for action, _src, _loop in ACTIONS:
+                add_entry(zf, actions_dir / (action + ".webp"), "actions/%s.webp" % action)
+    print("zip: %s  %.2f MB  sha256=%s  (%.1fs)" % (
+        out_zip, out_zip.stat().st_size / 1048576,
+        hashlib.sha256(out_zip.read_bytes()).hexdigest(), time.time() - started))
     return 0
 
 
