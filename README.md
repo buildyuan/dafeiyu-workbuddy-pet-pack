@@ -52,6 +52,10 @@ python src/build_pack.py --webm-dir build/webm --out dist/whale-girl-light-v1.0.
 
 脚本会从 `PC2005-cloud/dsh-pet` 下载所需 webm（默认经 `gh-proxy.com` 加速，可用 `--proxy ""` 关闭），逐动作解码为 12 fps 帧序列后重新编码并打包；构建产物统一为 512×512（`quality: light`）。生成后可导入桌面搭子验证，导入成功即通过其素材校验（格式、帧数、时长、透明度与 anchor 边界）。
 
+## 给自动化 Agent
+
+仓库根目录附 [AGENTS.md](AGENTS.md)：写明重建命令、导入与切换步骤、校验清单、禁改红线与常见坑，可直接交给 CLI 编码 Agent（Codex、Claude Code、WorkBuddy 等）全自动执行「改素材 → 重建 → 校验 → 导入桌宠 → 提交」。
+
 ## 许可与署名
 
 | 内容 | 许可 |

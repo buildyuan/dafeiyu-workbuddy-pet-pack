@@ -6,7 +6,7 @@
 
 | 内容 | 位置 | 许可 | 权利人 |
 |---|---|---|---|
-| 转换脚本、构建脚本与文档（原创部分） | `src/`、`docs/`、`README.md`、`NOTICE.md` | [MIT](LICENSE) | 本仓库贡献者 |
+| 转换脚本、构建脚本与文档（原创部分） | `src/`、`docs/`、`README.md`、`NOTICE.md`、`AGENTS.md` | [MIT](LICENSE) | 本仓库贡献者 |
 | 鲸鱼娘派生动画与角色包 | `dist/whale-girl-light-v1.0.1.zip`、`docs/preview.jpg` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)（全文见 [LICENSE-CC-BY-NC-SA-4.0.txt](LICENSE-CC-BY-NC-SA-4.0.txt)） | 形象原作者及上游项目，见下文第 2 节 |
 
 `LICENSE`（MIT）**只覆盖本仓库的原创脚本与文档**，不覆盖角色形象、动画与角色包 ZIP；角色包相关内容一律按 CC BY-NC-SA 4.0 授权，不能按 MIT 再分发。
